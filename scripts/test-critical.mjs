@@ -12,11 +12,13 @@ const integrationChecks = [
 
 const suites = {
   core: [
+    ['PowerShell interop assembly', process.execPath, ['scripts/test-powershell-assembly.mjs']],
     ['Strict TypeScript', process.execPath, ['scripts/typecheck.mjs']],
     ['Type safety regressions', process.execPath, ['scripts/test-type-safety.cjs']],
     ['Music playlist transitions', process.execPath, ['scripts/test-music-playlist.cjs']],
     ['Media folder refresh', process.execPath, ['scripts/test-media-folder-playlist.cjs']],
     ['Library temporary files', process.execPath, ['scripts/test-library-visible-files.mjs']],
+    ['Library delete confirmation', process.execPath, ['scripts/test-library-delete-confirmation.mjs']],
     ['Virtual camera frame conversion', process.execPath, ['scripts/test-virtual-camera-frame.mjs']],
     ['Windows 10 installer camera gate', process.execPath, ['scripts/test-virtual-camera-win10-installer.mjs']],
     ['Race regressions', process.execPath, ['scripts/test-race-regressions.cjs']],

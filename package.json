@@ -35,9 +35,12 @@
     "test:streaming:latency": "node scripts/run-streaming-latency-test.mjs",
     "test:virtual-camera": "node scripts/test-virtual-camera.mjs",
     "build:virtual-camera": "node scripts/build-native-virtual-camera.mjs",
+    "build:powershell": "node scripts/build-powershell-assembly.mjs",
+    "test:powershell-assembly": "node scripts/test-powershell-assembly.mjs",
     "clean:out": "node scripts/clean-build-output.mjs",
     "clean:package": "node scripts/clean-build-output.mjs --package",
     "prebuild": "npm run typecheck && npm run clean:out",
+    "predev": "node scripts/build-powershell-assembly.mjs",
     "dev": "electron-vite dev",
     "build": "electron-vite build",
     "preview": "electron-vite preview",
@@ -117,9 +120,17 @@
         "from": "scripts",
         "to": "scripts",
         "filter": [
-          "*.ps1",
-          "*.scpt",
-          "!_test-*.ps1"
+          "audio-control.ps1",
+          "document-preview.ps1",
+          "get-display-modes.ps1",
+          "manage-window.ps1",
+          "powerpoint-daemon.ps1",
+          "powerpoint-linked-pictures.ps1",
+          "render-pdf-page.ps1",
+          "set-resolution.ps1",
+          "timer-overlay.ps1",
+          "window-enumerator-daemon.ps1",
+          "lib/Pdm.PsNative.dll"
         ]
       },
       {

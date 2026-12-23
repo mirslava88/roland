@@ -179,14 +179,14 @@ selectedTimer = selectProgramSnapshotTimer(independentToolbarTimer, publishedSce
 assert.deepEqual(selectedTimer.timer, independentToolbarTimer, 'an explicit Scene timer publication must use the new draft')
 assert.equal(selectedTimer.applyToLiveTimer, true, 'only an explicit timer publication may replace live timer state')
 
-const [auxiliaryBridge, auxiliaryApp, outputPreload, mainProcess, timerControl, appStore, timerOverlayScript, windowsSource, sceneModal, sceneBridge, presentationApp, sceneTimerLayer] = await Promise.all([
+const [auxiliaryBridge, auxiliaryApp, outputPreload, mainProcess, timerControl, appStore, timerOverlaySource, windowsSource, sceneModal, sceneBridge, presentationApp, sceneTimerLayer] = await Promise.all([
   readFile('src/renderer/src/components/AuxiliaryDisplays/AuxiliaryDisplayBridge.tsx', 'utf8'),
   readFile('src/renderer/src/AuxiliaryApp.tsx', 'utf8'),
   readFile('src/preload/output.ts', 'utf8'),
   readFile('src/main/index.ts', 'utf8'),
   readFile('src/renderer/src/components/Controls/Timer.tsx', 'utf8'),
   readFile('src/renderer/src/stores/useAppStore.ts', 'utf8'),
-  readFile('scripts/timer-overlay.ps1', 'utf8'),
+  readFile('native/powershell/src/TimerOverlay.cs', 'utf8'),
   readFile('src/main/windows.ts', 'utf8'),
   readFile('src/renderer/src/components/ProgramScene/ProgramSceneModal.tsx', 'utf8'),
   readFile('src/renderer/src/components/ProgramScene/ProgramSceneBridge.tsx', 'utf8'),
@@ -281,27 +281,27 @@ assert.match(auxiliaryApp, /data-speaker-timer-overlay[\s\S]*textShadow: '0 2px 
   'the speaker timer must remain readable without an opaque backing plate')
 assert.doesNotMatch(auxiliaryApp, /data-speaker-timer-overlay[\s\S]{0,600}background,/,
   'the speaker timer overlay must not restore a colored or dark backing plate')
-assert.match(timerOverlayScript, /MinWidth = useWideTimeLayout \? 260 : 176[\s\S]*new Thickness\(4, 2, 4, 2\)/,
+assert.match(timerOverlaySource, /MinWidth = useWideTimeLayout \? 260 : 176[\s\S]*new Thickness\(4, 2, 4, 2\)/,
   'the native timer backing area must be compact while reserving stable room for a minus sign')
-assert.match(timerOverlayScript, /LineHeight = 48[\s\S]*LineStackingStrategy = LineStackingStrategy\.BlockLineHeight[\s\S]*text\.LineHeight = timerFontSize/,
+assert.match(timerOverlaySource, /LineHeight = 48[\s\S]*LineStackingStrategy = LineStackingStrategy\.BlockLineHeight[\s\S]*text\.LineHeight = timerFontSize/,
   'the native timer must use the same one-line height as the leading-none Program preview')
 assert.match(mainProcess, /broadcastWpfTimerToMirrors[\s\S]*display\.id === wpfTimerDisplayId[\s\S]*dpiScale: Math\.max\(0\.5, timerDisplay\.scaleFactor \|\| 1\)/,
   'live copies must receive the DPI of the native WPF timer display')
 assert.match(auxiliaryApp, /ProgramTimerOverlay[\s\S]*sourcePixelHeight[\s\S]*timer\.dpiScale[\s\S]*fontVh = 100 \* 48 \* timer\.scale \* dpiScale \/ sourceHeight/,
   'live copies must size the timer from the physical Program height and native DPI')
-assert.match(timerOverlayScript, /NeedsWideTimeLayout\(duration, remaining\)[\s\S]*text\.MinWidth = Math\.Round\(\(useWideTimeLayout \? 260 : 176\) \* scale \* renderRatio\)/,
+assert.match(timerOverlaySource, /NeedsWideTimeLayout\(duration, remaining\)[\s\S]*text\.MinWidth = Math\.Round\(\(useWideTimeLayout \? 260 : 176\) \* scale \* renderRatio\)/,
   'hour timers must reserve their wider stable width before overtime changes the text')
 assert.match(mainProcess, /showWpfTimer\([\s\S]*displayScalePercent[\s\S]*'-DisplayScalePercent', String\(displayScalePercent\)/,
   'the native timer process must receive the target monitor scale instead of inheriting the operator monitor scale')
-assert.match(timerOverlayScript, /targetDisplayScale \/ Math\.Max\(0\.5, wpfRenderScale\)[\s\S]*48 \* scale \* renderRatio/,
+assert.match(timerOverlaySource, /targetDisplayScale \/ Math\.Max\(0\.5, wpfRenderScale\)[\s\S]*48 \* scale \* renderRatio/,
   'WPF timer glyphs must compensate for the actual WPF render DPI to match the Electron clock')
-assert.match(timerOverlayScript, /Background = Brushes\.Transparent/,
+assert.match(timerOverlaySource, /Background = Brushes\.Transparent/,
   'the native program timer must use a fully transparent backing surface')
-assert.doesNotMatch(timerOverlayScript, /border\.Background = new SolidColorBrush/,
+assert.doesNotMatch(timerOverlaySource, /border\.Background = new SolidColorBrush/,
   'warning and overtime updates must change only timer text color, not restore a backing plate')
-assert.match(timerOverlayScript, /UpdateTextAlignment\(\)[\s\S]*positionX <= 0\.001[\s\S]*TextAlignment\.Left[\s\S]*positionX >= 0\.999[\s\S]*TextAlignment\.Right/,
+assert.match(timerOverlaySource, /UpdateTextAlignment\(\)[\s\S]*positionX <= 0\.001[\s\S]*TextAlignment\.Left[\s\S]*positionX >= 0\.999[\s\S]*TextAlignment\.Right/,
   'the native timer must align visible digits toward an edge while keeping the stable minus-sign reserve')
-assert.match(timerOverlayScript, /Windows can move a topmost window onto the primary display[\s\S]*rect\.Left < targetDisplayX - tolerance[\s\S]*rect\.Right > targetDisplayX \+ targetDisplayWidth \+ tolerance[\s\S]*return;/,
+assert.match(timerOverlaySource, /Windows can move a topmost window onto the primary display[\s\S]*rect\.Left < targetDisplayX - tolerance[\s\S]*rect\.Right > targetDisplayX \+ targetDisplayWidth \+ tolerance[\s\S]*return;/,
   'hot-unplug must not persist the emergency Windows relocation as an operator timer position')
 assert.match(mainProcess, /pixelMetadataValid[\s\S]*raw\.offsetX >= 0[\s\S]*raw\.offsetY >= 0[\s\S]*valid: false/,
   'main must reject a native timer state containing an impossible negative display offset')

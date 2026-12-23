@@ -204,7 +204,7 @@ function enqueueAudioMutation<T>(label: string, work: () => Promise<T>): Promise
 async function setDefaultAudioDevice(deviceId: string): Promise<void> {
   const scriptPath = resolveScript('audio-control.ps1')
   await execFileAsync('powershell.exe', [
-    '-ExecutionPolicy', 'Bypass',
+    '-ExecutionPolicy', 'RemoteSigned',
     '-NoProfile',
     '-File', scriptPath,
     '-Action', 'set',
@@ -215,7 +215,7 @@ async function setDefaultAudioDevice(deviceId: string): Promise<void> {
 async function runAudioControlJson<T>(action: 'list' | 'get-default'): Promise<T> {
   const audioScriptPath = resolveScript('audio-control.ps1')
   const { stdout } = await execFileAsync('powershell.exe', [
-    '-ExecutionPolicy', 'Bypass',
+    '-ExecutionPolicy', 'RemoteSigned',
     '-NoProfile',
     '-File', audioScriptPath,
     '-Action', `${action}-base64`
@@ -351,7 +351,7 @@ async function rollbackPowerPointAfterCommitFailure(
 
   const script = resolveScript('manage-window.ps1')
   const baseArgs = [
-    '-ExecutionPolicy', 'Bypass',
+    '-ExecutionPolicy', 'RemoteSigned',
     '-NoProfile',
     '-File', script
   ]
@@ -612,7 +612,7 @@ async function manageExternalWindowUnlocked(action: 'minimize' | 'restore' | 'cl
       // sending WM_CLOSE to a user-owned document.
       const effectiveAction = action === 'close' && !entry.owned ? 'minimize' : action
       const args = [
-        '-ExecutionPolicy', 'Bypass',
+        '-ExecutionPolicy', 'RemoteSigned',
         '-NoProfile',
         '-File', scriptPath,
         '-Action', effectiveAction,
@@ -642,7 +642,7 @@ async function manageExternalWindowUnlocked(action: 'minimize' | 'restore' | 'cl
       try {
         const effectiveAction = action === 'close' && !entry.owned ? 'minimize' : action
         const args = [
-          '-ExecutionPolicy', 'Bypass',
+          '-ExecutionPolicy', 'RemoteSigned',
           '-NoProfile',
           '-File', scriptPath,
           '-Action', effectiveAction,
@@ -1369,7 +1369,7 @@ export function registerIpcHandlers(
         const script = resolveScript('render-pdf-page.ps1')
         diagnosticLog('pdf-render', `native start page=${pageIndex + 1} width=${renderWidth} file=${filePath}`)
         const { stdout, stderr } = await execFileAsync('powershell.exe', [
-          '-ExecutionPolicy', 'Bypass',
+          '-ExecutionPolicy', 'RemoteSigned',
           '-NoProfile',
           '-File', script,
           '-PdfPath', filePath,
@@ -1767,7 +1767,7 @@ export function registerIpcHandlers(
           const nativeBounds = getNativeExternalDisplayBounds(displayBounds)!
           const scriptPath = resolveScript('manage-window.ps1')
           const { stdout } = await execFileAsync('powershell.exe', [
-            '-ExecutionPolicy', 'Bypass',
+            '-ExecutionPolicy', 'RemoteSigned',
             '-NoProfile',
             '-File', scriptPath,
             '-Action', 'open',
@@ -1878,7 +1878,7 @@ export function registerIpcHandlers(
       const scriptPath = resolveScript('manage-window.ps1')
       try {
         const { stdout } = await execFileAsync('powershell.exe', [
-          '-ExecutionPolicy', 'Bypass',
+          '-ExecutionPolicy', 'RemoteSigned',
           '-NoProfile',
           '-File', scriptPath,
           '-Action', 'zoom-office',
@@ -1933,7 +1933,7 @@ export function registerIpcHandlers(
           const scriptPath = resolveScript('manage-window.ps1')
           try {
             const args = [
-              '-ExecutionPolicy', 'Bypass',
+              '-ExecutionPolicy', 'RemoteSigned',
               '-NoProfile',
               '-File', scriptPath,
               '-Action', 'open',
@@ -2166,7 +2166,7 @@ export function registerIpcHandlers(
     try {
       // -File + argv (см. F-004, audit 2026-04-20).
       const { stdout } = await execFileAsync('powershell.exe', [
-        '-ExecutionPolicy', 'Bypass',
+        '-ExecutionPolicy', 'RemoteSigned',
         '-NoProfile',
         '-File', scriptPath,
         '-FilePath', filePath

@@ -55,7 +55,7 @@ export function hideTaskbarForDisplay(
         )
         // Repair a taskbar that an older/stale request may already have hidden.
         await execFileAsync('powershell.exe', [
-          '-ExecutionPolicy', 'Bypass',
+          '-ExecutionPolicy', 'RemoteSigned',
           '-NoProfile',
           '-File', scriptPath('manage-window.ps1'),
           '-Action', 'show-taskbar-on-display',
@@ -77,7 +77,7 @@ export function hideTaskbarForDisplay(
         `physical=${JSON.stringify(physicalBounds)} protectedControl=${protectedDisplay.id}`
       )
       await execFileAsync('powershell.exe', [
-        '-ExecutionPolicy', 'Bypass',
+        '-ExecutionPolicy', 'RemoteSigned',
         '-NoProfile',
         '-File', scriptPath('manage-window.ps1'),
         '-Action', 'hide-taskbar',
@@ -105,7 +105,7 @@ export function showAllTaskbars(final = false): Promise<void> {
   return enqueueTaskbarOperation(async () => {
     try {
       await execFileAsync('powershell.exe', [
-        '-ExecutionPolicy', 'Bypass',
+        '-ExecutionPolicy', 'RemoteSigned',
         '-NoProfile',
         '-File', scriptPath('manage-window.ps1'),
         '-Action', 'show-taskbar'

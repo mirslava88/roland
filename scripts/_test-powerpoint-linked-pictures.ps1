@@ -1,6 +1,6 @@
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'powerpoint-linked-pictures.ps1')
-if (-not ('PdmOffice.LinkedPicturesGuard' -as [type])) { throw 'Automation helper did not compile' }
+if (-not ('PdmOffice.LinkedPicturesGuard' -as [type])) { throw 'Automation helper assembly did not load' }
 if (-not [PdmOffice.LinkedPicturesGuard]::IsPictureWarning('References to external pictures have been blocked')) { throw 'English picture warning missed' }
 $taskRussian = -join (0x421,0x441,0x44b,0x43b,0x43a,0x438 | ForEach-Object { [char]$_ })
 if (-not [PdmOffice.LinkedPicturesGuard]::IsPictureWarning("$taskRussian " + (-join (0x43d,0x430,0x20,0x432,0x43d,0x435,0x448,0x43d,0x438,0x435,0x20,0x440,0x438,0x441,0x443,0x43d,0x43a,0x438,0x20,0x437,0x430,0x431,0x43b,0x43e,0x43a,0x438,0x440,0x43e,0x432,0x430,0x43d,0x44b | ForEach-Object { [char]$_ })))) { throw 'Russian picture warning missed' }
@@ -117,4 +117,4 @@ try {
  # Exact freshly generated test directory only, never a presentation cache.
  Remove-Item -LiteralPath $taskDirectory -Recurse -Force
 }
-Write-Output 'PASS: linked-picture helper compilation, RU/EN warnings, document/process isolation, real UIA Invoke, macro/mixed/protected rejection, relationships and hidden-open fallback'
+Write-Output 'PASS: linked-picture helper assembly load, RU/EN warnings, document/process isolation, real UIA Invoke, macro/mixed/protected rejection, relationships and hidden-open fallback'

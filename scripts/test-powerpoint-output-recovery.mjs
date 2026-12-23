@@ -88,9 +88,10 @@ for (const [saved, expected] of [[null, 'broadcast-pro'], ['classic', 'classic']
   assert.equal(themeModule.exports.useAppStore.getState().appTheme, expected)
 }
 
-const [main, ipc, store, native] = await Promise.all([
+const [main, ipc, store, daemon, native] = await Promise.all([
   readFile('src/main/index.ts', 'utf8'), readFile('src/main/ipc-handlers.ts', 'utf8'),
-  readFile('src/renderer/src/stores/useAppStore.ts', 'utf8'), readFile('scripts/powerpoint-daemon.ps1', 'utf8')
+  readFile('src/renderer/src/stores/useAppStore.ts', 'utf8'), readFile('scripts/powerpoint-daemon.ps1', 'utf8'),
+  readFile('native/powershell/src/PowerPointDaemon.cs', 'utf8')
 ])
 assert.match(main, /registerIpcHandlers\(\s*controlWindow,\s*\(\) => presentationWindow,\s*\(\) => \{[\s\S]*?overlaySafetyLocked = false/)
 assert.match(main, /'hide-overlay', async \(\) => \{\s*if \(overlaySafetyLocked\)/)
@@ -99,12 +100,15 @@ assert.match(ipc, /error instanceof PowerPointPreOpenRecoveryError && res\.id ==
 assert.match(store, /appTheme: readStoredAppTheme\(\) \?\? 'broadcast-pro'/)
 assert.match(store, /value === 'classic' \|\| value === 'broadcast-pro' \? value : null/)
 assert.match(native, /PromoteWarmedOutput\([\s\S]*?EndDeferWindowPos\(batch\)/)
-assert.doesNotMatch(native, /lowered persistent output.*before slideshow promotion/)
+assert.doesNotMatch(daemon + native, /lowered persistent output.*before slideshow promotion/)
 console.log('PASS: queued CLOSE failure/recovery, terminal ACK barrier, bounded retries, atomic transaction, fatal/timeout guards, safety cover proof and theme default')
 
 if (process.platform === 'win32') {
+  // The native probes below load the production interop assembly instead of compiling a copy.
+  const assembly = spawnSync(process.execPath, ['scripts/build-powershell-assembly.mjs'], { stdio: 'inherit', windowsHide: true })
+  assert.equal(assembly.status, 0, 'PowerShell interop assembly build failed')
   for (const script of ['scripts/_test-powerpoint-output-native.ps1', 'scripts/_test-powerpoint-linked-pictures.ps1']) {
-    const nativeTest = spawnSync('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', script], { stdio: 'inherit', windowsHide: true })
+    const nativeTest = spawnSync('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'RemoteSigned', '-File', script], { stdio: 'inherit', windowsHide: true })
     assert.equal(nativeTest.status, 0, `${script} failed`)
   }
 }

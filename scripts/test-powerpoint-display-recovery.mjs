@@ -23,8 +23,9 @@ const auxiliaryMetricsPlacement = main.slice(
   main.indexOf('const auxiliaryPlacements ='),
   main.indexOf('if (timerActive)', main.indexOf('const auxiliaryPlacements ='))
 )
-const [windowHelper, taskbarManager] = await Promise.all([
+const [windowHelper, windowSource, taskbarManager] = await Promise.all([
   readFile(new URL('./manage-window.ps1', import.meta.url), 'utf8'),
+  readFile(new URL('../native/powershell/src/ManageWindow.cs', import.meta.url), 'utf8'),
   readFile(new URL('../src/main/taskbar-manager.ts', import.meta.url), 'utf8')
 ])
 
@@ -34,7 +35,7 @@ assert.match(
   'taskbar target must be expressed in physical pixels'
 )
 assert.match(
-  windowHelper,
+  windowSource,
   /GetPhysicalWindowRect\(IntPtr hWnd, out RECT rect\)[\s\S]*?SetThreadDpiAwarenessContext\(new IntPtr\(-4\)\)[\s\S]*?GetWindowRect\(hWnd, out rect\)[\s\S]*?SetThreadDpiAwarenessContext\(previous\)/,
   'taskbar HWND bounds must use the same physical-pixel coordinate space as Electron'
 )

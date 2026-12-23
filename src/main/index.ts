@@ -1032,7 +1032,7 @@ function showWpfTimer(
   })
   diagnosticLog('window', `timer overlay spawn physicalBounds=${displayKey}`)
   const timerProcess = spawn('powershell.exe', [
-    '-ExecutionPolicy', 'Bypass',
+    '-ExecutionPolicy', 'RemoteSigned',
     '-NoProfile',
     '-STA',
     '-File', timerScript,
@@ -3514,7 +3514,7 @@ function createWindows(): void {
       const srScript = scriptPath('set-resolution.ps1')
       return await new Promise<{ success: boolean; error?: string }>((resolve) => {
         const args = [
-          '-ExecutionPolicy', 'Bypass',
+          '-ExecutionPolicy', 'RemoteSigned',
           '-NoProfile',
           '-File', srScript,
           '-DeviceName', deviceName,
@@ -3542,7 +3542,7 @@ function createWindows(): void {
       return await new Promise<Array<{ deviceName: string; friendlyName: string; current: { width: number; height: number; frequency: number }; modes: Array<{ width: number; height: number; frequency: number }> }>>((resolve) => {
         let data = ''
         const child = spawn('powershell.exe', [
-          '-ExecutionPolicy', 'Bypass',
+          '-ExecutionPolicy', 'RemoteSigned',
           '-NoProfile',
           '-File', gdmScript
         ], { stdio: ['ignore', 'pipe', 'ignore'] })

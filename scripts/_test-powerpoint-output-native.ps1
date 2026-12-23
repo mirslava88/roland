@@ -4,12 +4,13 @@ $taskErrors = $null
 $taskSource = Join-Path $PSScriptRoot 'powerpoint-daemon.ps1'
 $taskAst = [System.Management.Automation.Language.Parser]::ParseFile($taskSource,[ref]$taskTokens,[ref]$taskErrors)
 if($taskErrors.Count -gt 0){throw ($taskErrors | Out-String)}
-# Compile the exact production interop declarations, not a copied test version.
+# Load the exact production interop assembly through the production guard, not a copied test version.
 $taskGuard = $taskAst.EndBlock.Statements | Where-Object {
- $_ -is [System.Management.Automation.Language.IfStatementAst] -and $_.Extent.Text.Contains('Add-Type -ReferencedAssemblies System.Drawing -Name Native')
+ $_ -is [System.Management.Automation.Language.IfStatementAst] -and $_.Extent.Text.Contains("lib\Pdm.PsNative.dll")
 } | Select-Object -First 1
 if(-not $taskGuard){throw 'Native interop guard missing'}
-Invoke-Expression $taskGuard.Extent.Text
+# Invoke-Expression runs without a script root, so bind the production guard to the production script directory.
+Invoke-Expression ($taskGuard.Extent.Text.Replace('$PSScriptRoot',"'$PSScriptRoot'"))
 Add-Type -AssemblyName System.Windows.Forms
 $taskOld = New-Object System.Windows.Forms.Form
 $taskNew = New-Object System.Windows.Forms.Form
@@ -128,4 +129,4 @@ $script:activePresentationPath = ''
 $taskValid = [PSCustomObject]@{View=[PSCustomObject]@{Slide=[PSCustomObject]@{SlideIndex=1}}}
 $script:activeSlideShowWindow = $taskValid
 if(-not [object]::ReferenceEquals((Resolve-PdmSlideShowWindow $null),$taskValid)){throw 'Valid direct slideshow was lost'}
-Write-Output 'PASS: production PowerShell parser/C# compilation, native HWND ownership and transient COM retention, geometry/focus and video state reset'
+Write-Output 'PASS: production PowerShell parser/interop assembly, native HWND ownership and transient COM retention, geometry/focus and video state reset'

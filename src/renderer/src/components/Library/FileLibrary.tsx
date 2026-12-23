@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import { channelIdFromIndex, useAppStore, FilterType, SubfolderEntry } from '../../stores/useAppStore'
+import { deleteLibraryItem } from '../../library-delete'
 import { FileItem } from './FileItem'
 import { FileItemGrid } from './FileItemGrid'
 import { CaptureSourcesPanel } from '../Capture/CaptureSourcesPanel'
@@ -383,10 +384,11 @@ export function FileLibrary(): JSX.Element {
     startFolderRename({ name: folderName, path: folderPath })
   }
 
-  const ctxDelete = async (path: string, permanent: boolean): Promise<void> => {
+  const ctxDelete = async (path: string, isFolder: boolean, permanent: boolean): Promise<void> => {
     setContextMenu(null)
-    const results = await window.api.deleteItems([path], permanent)
-    if (results[0]?.success) {
+    const outcome = await deleteLibraryItem(path, isFolder, permanent)
+    if (outcome === 'cancelled') return
+    if (outcome === 'deleted') {
       setCopyFeedback(permanent ? 'Удалено' : 'В корзину')
       // Clear selection if deleted item was selected
       const { selectedFile: sel } = useAppStore.getState()
@@ -483,12 +485,13 @@ export function FileLibrary(): JSX.Element {
         return
       }
 
-      // Delete — recycle bin, Shift+Delete — permanent
+      // Delete — recycle bin, Shift+Delete — permanent; both ask first
       if (e.key === 'Delete' && selPath) {
         e.preventDefault()
         const permanent = e.shiftKey
-        const results = await window.api.deleteItems([selPath], permanent)
-        if (results[0]?.success) {
+        const outcome = await deleteLibraryItem(selPath, isFolder, permanent)
+        if (outcome === 'cancelled') return
+        if (outcome === 'deleted') {
           setCopyFeedback(permanent ? 'Удалено' : 'В корзину')
           if (sel) selectFile(null)
           if (selFolder) setSelectedFolder(null)
@@ -855,10 +858,10 @@ export function FileLibrary(): JSX.Element {
             {itemPath && (
               <>
                 <div className="border-t border-gray-700 my-1" />
-                <button onClick={() => ctxDelete(itemPath, false)} className={cls}>
+                <button onClick={() => ctxDelete(itemPath, isFolder, false)} className={cls} title="В корзину (с подтверждением)">
                   <span>В корзину</span> <span className="text-gray-500 text-[10px] ml-4">Del</span>
                 </button>
-                <button onClick={() => ctxDelete(itemPath, true)} className={`${cls} text-red-400 hover:text-red-300`}>
+                <button onClick={() => ctxDelete(itemPath, isFolder, true)} className={`${cls} text-red-400 hover:text-red-300`} title="Удалить безвозвратно (с подтверждением)">
                   <span>Удалить</span> <span className="text-gray-500 text-[10px] ml-4">Shift+Del</span>
                 </button>
               </>

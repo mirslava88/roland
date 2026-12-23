@@ -298,7 +298,7 @@ class NativeWindowDaemon {
       diagnosticLog('window-enumerator', `spawn script=${script}`)
       const child = spawn(
         'powershell.exe',
-        ['-ExecutionPolicy', 'Bypass', '-NoLogo', '-NoProfile', '-File', script],
+        ['-ExecutionPolicy', 'RemoteSigned', '-NoLogo', '-NoProfile', '-File', script],
         { windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'] }
       )
       this.process = child

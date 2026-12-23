@@ -363,7 +363,7 @@ async function main() {
       }
       process.stdout.write(`cycle=${cycle} type=${targetChannel.type} capture=${camera.source} surface=${JSON.stringify(surfaceStats)} desktop=${JSON.stringify(stats)}\n`)
       if (args['probe-camera'] === 'true') {
-        const probe = spawnSync('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File',
+        const probe = spawnSync('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'RemoteSigned', '-File',
           resolve('scripts/test-virtual-camera-live-frame.ps1')], { encoding: 'utf8', windowsHide: true, timeout: 15_000 })
         assert.equal(probe.status, 0, `Shared camera frame probe failed: ${probe.stderr}`)
         const samples = JSON.parse(probe.stdout.trim())

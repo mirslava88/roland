@@ -657,14 +657,14 @@ MP4 даёт меньший файл. Точные границы требуют
 
 ## Разработка и сборка
 
-Понадобятся Node.js 24+ и Windows PowerShell.
+Понадобятся Node.js 24+ и Windows PowerShell. C#-interop для скриптов собирается встроенным в Windows компилятором .NET Framework — `npm run dev`, сборки и `npm run test:critical` делают это сами.
 
 ```powershell
 npm ci
 
 npm run typecheck             # строгая проверка main/preload и renderer без сборки
 npm run test:critical         # полный критический набор: типы, core, UI, стриминг и обе сборки
-npm run test:critical:core    # кэш/PowerPoint/сцена/таймер/Stream Deck
+npm run test:critical:core    # PowerShell-interop, кэш, PowerPoint, сцена, таймер, Stream Deck
 npm run test:critical:ui      # реальные UI-сценарии Electron
 npm run test:critical:integration # FFmpeg/RTMP и сборки Standard/Stream
 npm run dev               # разработка Stream (для текущей версии package.json)
@@ -682,7 +682,7 @@ npm run test:streaming    # локальные проверки RTMP, очере
 Подписанная локальная сборка поддерживается отдельным сценарием и требует собственного `.pfx`-сертификата:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\build\build-signed.ps1 -Edition stream
+powershell -ExecutionPolicy RemoteSigned -File .\build\build-signed.ps1 -Edition stream
 ```
 
 Для обычной редакции в dev-режиме задайте `$env:PDM_EDITION = 'standard'` перед `npm run dev`;
@@ -721,6 +721,9 @@ Stream-релизы не заменяют обычные релизы и не м
 - переходы, новые окна и перенаправления запрещены, а production-сборка игнорирует отладочный адрес из окружения;
 - пароль Wi-Fi для QR хранится через системное шифрование Electron `safeStorage` и не попадает в настройки, экспорт конфигурации и `localStorage`;
 - Electron Fuses отключают `RunAsNode`, `NODE_OPTIONS` и CLI Inspector; шифрование cookies, проверка целостности ASAR и загрузка приложения только из ASAR включены;
+- PowerShell-скрипты запускаются с `-ExecutionPolicy RemoteSigned`: локальные скрипты выполняются без подписи, полученные из интернета — только с доверенной подписью;
+- C#-interop для PowerShell не компилируется при запуске: он заранее собирается из `native/powershell/src` в `scripts/lib/Pdm.PsNative.dll`, а в установщик входят только 10 рабочих скриптов и эта сборка, без тестовых и отладочных;
+- файлы удаляются из библиотеки материалов только после подтверждения оператора: `Del` предлагает переместить файл или папку в корзину, `Shift+Del` — удалить безвозвратно;
 - локальный показ не требует учётной записи и работает офлайн; отправка Stream требует сети и параметров площадки;
 - CI запускает проверку защитных ограничений, использует зафиксированные SHA официальных GitHub Actions и выдаёт право публикации только отдельной release-задаче;
 - CI не хранит сертификаты подписи в репозитории.
@@ -738,6 +741,7 @@ src/
   preload/    изолированный API между renderer и main process
   renderer/   React-интерфейс оператора и эфирного окна
 scripts/      PowerShell: Office COM, таймер, аудио и дисплеи
+native/       исходники C# для interop PowerShell (powershell/src) и нативная виртуальная камера
 build/        иконка, NSIS-настройки, Electron Fuses и подпись
 compliance/   документы по безопасности и сетевому поведению
 docs/         архитектурные заметки и правила против регрессий

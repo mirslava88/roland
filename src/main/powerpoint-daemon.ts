@@ -350,7 +350,7 @@ class PowerPointDaemon {
       diagnosticLog('ppt-daemon', `spawn script=${script}`)
       const proc = spawn(
         'powershell.exe',
-        ['-ExecutionPolicy', 'Bypass', '-NoLogo', '-NoProfile', '-File', script],
+        ['-ExecutionPolicy', 'RemoteSigned', '-NoLogo', '-NoProfile', '-File', script],
         { stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true }
       )
       this.proc = proc
@@ -523,7 +523,7 @@ class PowerPointDaemon {
   }
 
   warmup(): void {
-    // PowerShell + Add-Type initialization takes several seconds on some
+    // PowerShell + interop assembly initialization takes several seconds on some
     // machines. Start it with the app so the first TAKE does not pay that cost.
     if (this.shuttingDown) return
     void this.ensureReady()

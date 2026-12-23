@@ -54,3 +54,4 @@ build/certs/
 # Native build products (rebuilt before packaging)
 /native/virtual-camera/bin/
 /native/virtual-camera/obj/
+/scripts/lib/
