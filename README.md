@@ -10,7 +10,7 @@
 
 [![Скачать для Windows](https://img.shields.io/badge/Скачать_для_Windows-.exe-16a34a?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/mirslava88/roland/releases/latest)
 
-[![Скачать Stream для Windows](https://img.shields.io/badge/PDM_1.1.7_stream-Windows-ef4444?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/mirslava88/roland/releases/tag/v1.1.7-build.20261116.3-stream)
+[![Скачать Stream для Windows](https://img.shields.io/badge/PDM_1.1.8_stream-Windows-ef4444?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/mirslava88/roland/releases/tag/v1.1.8-stream)
 
 [![Скачать для macOS](https://img.shields.io/badge/PDM_1.1.7-macOS-2563eb?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/mirslava88/roland/releases/tag/macos-v1.1.7-build.20261112.1)
 [![Скачать Stream для macOS](https://img.shields.io/badge/PDM_Stream_1.1.7-macOS-7c3aed?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/mirslava88/roland/releases/tag/macos-v1.1.7-build.20261112.1-stream)
@@ -36,8 +36,8 @@
 
 | Редакция | Для чего | Windows | macOS |
 |---|---|---|---|
-| **PDM** | Работа с локальными экранами без встроенного стриминга | [1.1.7](https://github.com/mirslava88/roland/releases/tag/v1.1.7-build.20261116.3) | [1.1.7 · Intel / Apple Silicon](https://github.com/mirslava88/roland/releases/tag/macos-v1.1.7-build.20261112.1) |
-| **PDM Stream** | Локальный эфир + отправка в Telegram, VK и другие RTMP/RTMPS-сервисы до 1080p | [1.1.7 stream](https://github.com/mirslava88/roland/releases/tag/v1.1.7-build.20261116.3-stream) | [1.1.7 · Intel / Apple Silicon](https://github.com/mirslava88/roland/releases/tag/macos-v1.1.7-build.20261112.1-stream) |
+| **PDM** | Работа с локальными экранами без встроенного стриминга | [1.1.8](https://github.com/mirslava88/roland/releases/tag/v1.1.8) | [1.1.7 · Intel / Apple Silicon](https://github.com/mirslava88/roland/releases/tag/macos-v1.1.7-build.20261112.1) |
+| **PDM Stream** | Локальный эфир + отправка в Telegram, VK и другие RTMP/RTMPS-сервисы до 1080p | [1.1.8 stream](https://github.com/mirslava88/roland/releases/tag/v1.1.8-stream) | [1.1.7 · Intel / Apple Silicon](https://github.com/mirslava88/roland/releases/tag/macos-v1.1.7-build.20261112.1-stream) |
 
 **Mac с процессором M:** [загрузки PDM Stream](https://github.com/mirslava88/roland/releases/tag/macos-v1.1.7-build.20261112.1-stream) → в **Assets** выберите **`PDM-Stream-1.1.7-stream-mac-arm64.dmg`**. Для Intel нужен файл `x64`. Обычная PDM доступна отдельным релизом в таблице выше.
 
