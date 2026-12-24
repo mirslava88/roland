@@ -21,7 +21,7 @@
 [![Downloads](https://img.shields.io/github/downloads/mirslava88/roland/total?label=загрузки&logo=github)](https://github.com/mirslava88/roland/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-2563eb.svg)](LICENSE)
 
-![Electron Windows](https://img.shields.io/badge/Electron_Windows-45.3.3-47848f?logo=electron&logoColor=white)
+![Electron Windows](https://img.shields.io/badge/Electron_Windows-45.8.2-47848f?logo=electron&logoColor=white)
 ![Electron macOS](https://img.shields.io/badge/Electron_macOS-45.2.3-47848f?logo=electron&logoColor=white)
 ![React](https://img.shields.io/badge/React-19-61dafb?logo=react&logoColor=111827)
 ![TypeScript](https://img.shields.io/badge/TypeScript-7-3178c6?logo=typescript&logoColor=white)
@@ -63,7 +63,8 @@ Mac-ревизия `20261112.1` переносит запись и монтаж 
 - C#-interop для PowerShell не компилируется при запуске: он заранее собирается из `native/powershell/src` в `scripts/lib/Pdm.PsNative.dll`. В установщик входят только 10 рабочих скриптов и эта сборка, без тестовых и отладочных; `Invoke-Expression` в скриптах установщика больше нет.
 - Файлы и папки удаляются из библиотеки материалов только после подтверждения: `Del` предлагает переместить в корзину, `Shift+Del` — удалить безвозвратно. Пока диалог открыт, окно управления ждёт ответа.
 - Копирование или перемещение в папку, где уже есть файл или папка с таким же именем, больше не заменяет её молча: PDM спрашивает «Заменить его?», для папки — «Объединить папки и заменить в ней совпадающие файлы?». Отказ оставляет существующее на месте. Это относится к вставке (`Ctrl+V` и пункт меню), перетаскиванию на папку и переносу файлов из проводника. Сообщения библиотеки («Перемещено», «Не заменено») показываются целиком: предыдущее сообщение больше не стирает то, что появилось после ответа на вопрос.
-- Эфир, таймер, звук, захват окон и стриминг не менялись. Сборка проверена полным набором регрессионных тестов и прогоном на живом втором экране: PowerPoint, переключение PPTX↔PDF, захват окна, браузер в полный экран, Word и Excel, таймер, звук и смена разрешения.
+- Electron обновлён с 45.3.3 до 45.8.2 — Chromium 156.0.8078.159 и Node.js 24.24.0 вместо 156.0.8078.100 и 24.22.3: накопленные исправления Chromium и Node.js.
+- Эфир, таймер, звук, захват окон и стриминг не менялись. Сборка проверена полным набором регрессионных тестов и прогоном на живом втором экране: PowerPoint, PDF, переключение PPTX↔PDF, таймер и смена разрешения.
 - Номер приложения 1.1.8 / 1.1.8-stream. Установщики macOS этой версией не затрагиваются.
 
 ## Новые функции macOS — ревизия 20261112.1
@@ -710,7 +711,7 @@ Stream-релизы не заменяют обычные релизы и не м
 | Слой | Реализация |
 |---|---|
 | Версии приложения | Windows: 1.1.7 / 1.1.7 stream; macOS: 1.1.7 / 1.1.7 stream |
-| Desktop runtime | Windows: Electron 45.3.3; macOS: Electron 45.2.3 |
+| Desktop runtime | Windows: Electron 45.8.2; macOS: Electron 45.2.3 |
 | Интерфейс Windows | React 19.3.1, TypeScript 7.0.2, Tailwind CSS 4.3.5 |
 | Состояние Windows | Zustand 5.1.0 |
 | Сборка Windows | electron-vite 6.0.0, Vite 8.3.8, PostCSS 8.5.32, electron-builder 26.18.1, NSIS |
