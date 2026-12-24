@@ -19,6 +19,7 @@ const suites = {
     ['Media folder refresh', process.execPath, ['scripts/test-media-folder-playlist.cjs']],
     ['Library temporary files', process.execPath, ['scripts/test-library-visible-files.mjs']],
     ['Library delete confirmation', process.execPath, ['scripts/test-library-delete-confirmation.mjs']],
+    ['Library overwrite confirmation', process.execPath, ['scripts/test-library-overwrite-confirmation.mjs']],
     ['Virtual camera frame conversion', process.execPath, ['scripts/test-virtual-camera-frame.mjs']],
     ['Windows 10 installer camera gate', process.execPath, ['scripts/test-virtual-camera-win10-installer.mjs']],
     ['Race regressions', process.execPath, ['scripts/test-race-regressions.cjs']],

@@ -8,6 +8,7 @@ import type {
   DirectStreamDeckStatus
 } from '../shared/direct-stream-deck'
 import type { VirtualCameraApi } from '../shared/virtual-camera'
+import type { PlacementResult } from '../shared/library-files'
 
 interface DriveInfo {
   name: string
@@ -307,17 +308,17 @@ const api = {
   renameFile: (filePath: string, newName: string): Promise<{ success: boolean; newPath?: string; error?: string }> =>
     ipcRenderer.invoke('rename-file', filePath, newName),
 
-  copyFilesToFolder: (filePaths: string[], destFolder: string): Promise<{ success: boolean; name: string; error?: string }[]> =>
-    ipcRenderer.invoke('copy-files-to-folder', filePaths, destFolder),
+  copyFilesToFolder: (filePaths: string[], destFolder: string, overwrite?: boolean): Promise<PlacementResult[]> =>
+    ipcRenderer.invoke('copy-files-to-folder', filePaths, destFolder, overwrite === true),
 
   deleteItems: (paths: string[], permanent: boolean): Promise<{ success: boolean; path: string; error?: string }[]> =>
     ipcRenderer.invoke('delete-items', paths, permanent),
 
-  copyItemsToFolder: (srcPaths: string[], destFolder: string): Promise<{ success: boolean; name: string; error?: string }[]> =>
-    ipcRenderer.invoke('copy-items-to-folder', srcPaths, destFolder),
+  copyItemsToFolder: (srcPaths: string[], destFolder: string, overwrite?: boolean): Promise<PlacementResult[]> =>
+    ipcRenderer.invoke('copy-items-to-folder', srcPaths, destFolder, overwrite === true),
 
-  moveItem: (srcPath: string, destFolder: string): Promise<{ success: boolean; newPath?: string; error?: string }> =>
-    ipcRenderer.invoke('move-item', srcPath, destFolder),
+  moveItem: (srcPath: string, destFolder: string, overwrite?: boolean): Promise<PlacementResult> =>
+    ipcRenderer.invoke('move-item', srcPath, destFolder, overwrite === true),
 
   showTimerOverlay: (displayId?: number) => ipcRenderer.invoke('show-timer-overlay', displayId),
 

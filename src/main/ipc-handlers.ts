@@ -1,6 +1,6 @@
 import { app, BrowserWindow, ipcMain, dialog, shell, screen } from 'electron'
 import type { IpcMainInvokeEvent } from 'electron'
-import { readdir, stat, readFile, writeFile, rename, copyFile, rm, cp, mkdir } from 'fs/promises'
+import { readdir, stat, readFile, writeFile, rename, rm, mkdir } from 'fs/promises'
 import { join, extname, basename } from 'path'
 import { execFile } from 'child_process'
 import { promisify } from 'util'
@@ -19,6 +19,7 @@ import {
   getDiagnosticLogDirectory
 } from './diagnostic-log'
 import { hideTaskbarForDisplay, showAllTaskbars } from './taskbar-manager'
+import { copyFilesToFolder, copyItemsToFolder, moveFile, moveItem } from './library-files'
 import type { ProgramSceneLayoutConfig } from '../shared/program-scene'
 import { normalizeContentZoom, type ContentZoomState } from '../shared/content-zoom'
 import {
@@ -1985,16 +1986,9 @@ export function registerIpcHandlers(
     return result.filePaths[0]
   })
 
-  handleControl('move-file', async (_event, srcPath: string, destFolder: string) => {
-    try {
-      const fileName = basename(srcPath)
-      const destPath = join(destFolder, fileName)
-      await rename(srcPath, destPath)
-      return { success: true, newPath: destPath }
-    } catch (error: unknown) {
-      return { success: false, error: String(error) }
-    }
-  })
+  // Copy and move never replace an existing item unless `overwrite` is set — the renderer asks first
+  handleControl('move-file', async (_event, srcPath: string, destFolder: string, overwrite = false) =>
+    moveFile(srcPath, destFolder, overwrite))
 
   handleControl('hide-taskbar', async (_event, displayBounds: { x: number; y: number; width: number; height: number }) => {
     await hideTaskbarForDisplay(
@@ -2065,20 +2059,8 @@ export function registerIpcHandlers(
     }
   })
 
-  handleControl('copy-files-to-folder', async (_event, filePaths: string[], destFolder: string) => {
-    const results: { success: boolean; name: string; error?: string }[] = []
-    for (const srcPath of filePaths) {
-      try {
-        const name = basename(srcPath)
-        const destPath = join(destFolder, name)
-        await copyFile(srcPath, destPath)
-        results.push({ success: true, name })
-      } catch (error: unknown) {
-        results.push({ success: false, name: basename(srcPath), error: String(error) })
-      }
-    }
-    return results
-  })
+  handleControl('copy-files-to-folder', async (_event, filePaths: string[], destFolder: string, overwrite = false) =>
+    copyFilesToFolder(filePaths, destFolder, overwrite))
 
   // Delete to recycle bin (shell) or permanently (shift+del)
   handleControl('delete-items', async (_event, paths: string[], permanent: boolean) => {
@@ -2111,54 +2093,11 @@ export function registerIpcHandlers(
     return results
   })
 
-  // Copy folders recursively
-  handleControl('copy-items-to-folder', async (_event, srcPaths: string[], destFolder: string) => {
-    const results: { success: boolean; name: string; error?: string }[] = []
-    for (const srcPath of srcPaths) {
-      try {
-        const name = basename(srcPath)
-        const destPath = join(destFolder, name)
-        const s = await stat(srcPath)
-        if (s.isDirectory()) {
-          await cp(srcPath, destPath, { recursive: true })
-        } else {
-          await copyFile(srcPath, destPath)
-        }
-        results.push({ success: true, name })
-      } catch (error: unknown) {
-        results.push({ success: false, name: basename(srcPath), error: String(error) })
-      }
-    }
-    return results
-  })
+  handleControl('copy-items-to-folder', async (_event, srcPaths: string[], destFolder: string, overwrite = false) =>
+    copyItemsToFolder(srcPaths, destFolder, overwrite))
 
-  // Move folder (rename across same drive)
-  handleControl('move-item', async (_event, srcPath: string, destFolder: string) => {
-    try {
-      const name = basename(srcPath)
-      const destPath = join(destFolder, name)
-      await rename(srcPath, destPath)
-      return { success: true, newPath: destPath }
-    } catch (error: unknown) {
-      // rename fails across drives — fall back to copy+delete
-      try {
-        const name = basename(srcPath)
-        const destPath = join(destFolder, name)
-        const s = await stat(srcPath)
-        if (s.isDirectory()) {
-          await cp(srcPath, destPath, { recursive: true })
-          // NO force — respect read-only / NTFS permissions (see delete-items).
-          await rm(srcPath, { recursive: true })
-        } else {
-          await copyFile(srcPath, destPath)
-          await rm(srcPath)
-        }
-        return { success: true, newPath: destPath }
-      } catch (err: unknown) {
-        return { success: false, error: String(err) }
-      }
-    }
-  })
+  handleControl('move-item', async (_event, srcPath: string, destFolder: string, overwrite = false) =>
+    moveItem(srcPath, destFolder, overwrite))
 
   handleControl('generate-doc-preview', async (_event, filePath: string) => {
     if (process.platform !== 'win32') return { success: false, error: 'Unsupported platform' }

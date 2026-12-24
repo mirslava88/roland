@@ -369,10 +369,10 @@ interface Api {
   showTaskbar(): Promise<void>
   getDrives(): Promise<DriveInfo[]>
   renameFile(filePath: string, newName: string): Promise<{ success: boolean; newPath?: string; error?: string }>
-  copyFilesToFolder(filePaths: string[], destFolder: string): Promise<{ success: boolean; name: string; error?: string }[]>
+  copyFilesToFolder(filePaths: string[], destFolder: string, overwrite?: boolean): Promise<import('../../shared/library-files').PlacementResult[]>
   deleteItems(paths: string[], permanent: boolean): Promise<{ success: boolean; path: string; error?: string }[]>
-  copyItemsToFolder(srcPaths: string[], destFolder: string): Promise<{ success: boolean; name: string; error?: string }[]>
-  moveItem(srcPath: string, destFolder: string): Promise<{ success: boolean; newPath?: string; error?: string }>
+  copyItemsToFolder(srcPaths: string[], destFolder: string, overwrite?: boolean): Promise<import('../../shared/library-files').PlacementResult[]>
+  moveItem(srcPath: string, destFolder: string, overwrite?: boolean): Promise<import('../../shared/library-files').PlacementResult>
   showTimerOverlay(displayId?: number): Promise<void>
   hideTimerOverlay(): Promise<void>
   getTimerOverlayLayout(): Promise<{ x: number; y: number; scale: number; valid: boolean }>

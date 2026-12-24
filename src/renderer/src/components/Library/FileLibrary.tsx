@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { channelIdFromIndex, useAppStore, FilterType, SubfolderEntry } from '../../stores/useAppStore'
 import { deleteLibraryItem } from '../../library-delete'
+import { placeLibraryItems } from '../../library-place'
 import { FileItem } from './FileItem'
 import { FileItemGrid } from './FileItemGrid'
 import { CaptureSourcesPanel } from '../Capture/CaptureSourcesPanel'
@@ -62,6 +63,17 @@ export function FileLibrary(): JSX.Element {
   const listRef = useRef<HTMLDivElement>(null)
   const folderLoadRevision = useRef(0)
   useEffect(() => () => { folderLoadRevision.current++ }, [])
+
+  // One message at a time: a new message cancels the previous one's timer. While a native dialog is
+  // open the page runs no timers, so an old timer would otherwise wipe the new message the moment
+  // the dialog closes.
+  const feedbackTimer = useRef<number | undefined>(undefined)
+  useEffect(() => () => window.clearTimeout(feedbackTimer.current), [])
+  const showFeedback = (text: string, duration = 1500): void => {
+    window.clearTimeout(feedbackTimer.current)
+    feedbackTimer.current = window.setTimeout(() => setCopyFeedback(null), duration)
+    setCopyFeedback(text)
+  }
 
   // Load drives on mount and periodically
   useEffect(() => {
@@ -129,10 +141,12 @@ export function FileLibrary(): JSX.Element {
     try {
       const file = JSON.parse(e.dataTransfer.getData('application/json')) as FileEntry
       if (!file?.path) return
-      const result = await window.api.moveFile(file.path, destFolder)
-      if (result.success) {
+      const placement = await placeLibraryItems([file.path], destFolder, 'move')
+      if (!placement || placement.done > 0) {
         await refreshCurrentFolder()
+        return
       }
+      showFeedback(placement.skipped > 0 ? 'Не перемещено: такое имя уже есть в папке' : 'Ошибка перемещения', 3000)
     } catch { /* ignore */ }
   }
 
@@ -173,8 +187,7 @@ export function FileLibrary(): JSX.Element {
       }
 
       if (assignments.size === 0) {
-        setCopyFeedback('Пронумерованные поддерживаемые файлы не найдены')
-        setTimeout(() => setCopyFeedback(null), 3000)
+        showFeedback('Пронумерованные поддерживаемые файлы не найдены', 3000)
         return
       }
 
@@ -230,11 +243,9 @@ export function FileLibrary(): JSX.Element {
         duplicateCount > 0 ? `дубликатов пропущено: ${duplicateCount}` : '',
         liveSkipped > 0 ? `эфирных каналов пропущено: ${liveSkipped}` : ''
       ].filter(Boolean)
-      setCopyFeedback(`Распределено по каналам: ${assignedCount}${details.length ? ` · ${details.join(' · ')}` : ''}`)
-      setTimeout(() => setCopyFeedback(null), 4000)
+      showFeedback(`Распределено по каналам: ${assignedCount}${details.length ? ` · ${details.join(' · ')}` : ''}`, 4000)
     } catch (error) {
-      setCopyFeedback(`Не удалось распределить файлы: ${String(error)}`)
-      setTimeout(() => setCopyFeedback(null), 4000)
+      showFeedback(`Не удалось распределить файлы: ${String(error)}`, 4000)
     } finally {
       setAutoAssigning(false)
     }
@@ -345,33 +356,40 @@ export function FileLibrary(): JSX.Element {
 
   const ctxCopy = (path: string, isFolder?: boolean): void => {
     setClipboardFile({ path, cut: false, isFolder })
-    setCopyFeedback('Скопировано в буфер')
-    setTimeout(() => setCopyFeedback(null), 1500)
+    showFeedback('Скопировано в буфер')
     setContextMenu(null)
   }
 
   const ctxCut = (path: string, isFolder?: boolean): void => {
     setClipboardFile({ path, cut: true, isFolder })
-    setCopyFeedback('Вырезано в буфер')
-    setTimeout(() => setCopyFeedback(null), 1500)
+    showFeedback('Вырезано в буфер')
     setContextMenu(null)
+  }
+
+  // The context menu and Ctrl+V share this path, so both ask before replacing anything.
+  const pasteFromClipboard = async (fp: string): Promise<void> => {
+    const clip = clipboardRef.current
+    if (!clip) return
+    const placement = await placeLibraryItems([clip.path], fp, clip.cut ? 'move' : 'copy')
+    if (!placement) return
+    const skipped = placement.skipped > 0
+    const alreadyThere = placement.alreadyThere > 0
+    const duration = skipped || alreadyThere ? 3000 : 1500
+    if (clip.cut) {
+      if (placement.done > 0) { showFeedback('Перемещено'); setClipboardFile(null) }
+      else showFeedback(skipped ? 'Не перемещено: такое имя уже есть в папке' : 'Ошибка перемещения', duration)
+    } else {
+      showFeedback(placement.done > 0
+        ? 'Вставлено'
+        : alreadyThere ? 'Уже в этой папке' : skipped ? 'Не заменено: такое имя уже есть в папке' : 'Ошибка копирования', duration)
+    }
+    await refreshCurrentFolder()
   }
 
   const ctxPaste = async (): Promise<void> => {
     setContextMenu(null)
     const fp = useAppStore.getState().folderPath
-    const clip = clipboardRef.current
-    if (!fp || !clip) return
-    if (clip.cut) {
-      const result = await window.api.moveItem(clip.path, fp)
-      if (result.success) { setCopyFeedback('Перемещено'); setClipboardFile(null) }
-      else setCopyFeedback('Ошибка перемещения')
-    } else {
-      const results = await window.api.copyItemsToFolder([clip.path], fp)
-      setCopyFeedback(results[0]?.success ? 'Вставлено' : 'Ошибка копирования')
-    }
-    setTimeout(() => setCopyFeedback(null), 1500)
-    await refreshCurrentFolder()
+    if (fp) await pasteFromClipboard(fp)
   }
 
   const ctxRename = (file: FileEntry): void => {
@@ -389,15 +407,14 @@ export function FileLibrary(): JSX.Element {
     const outcome = await deleteLibraryItem(path, isFolder, permanent)
     if (outcome === 'cancelled') return
     if (outcome === 'deleted') {
-      setCopyFeedback(permanent ? 'Удалено' : 'В корзину')
+      showFeedback(permanent ? 'Удалено' : 'В корзину')
       // Clear selection if deleted item was selected
       const { selectedFile: sel } = useAppStore.getState()
       if (sel && sel.path === path) selectFile(null)
       if (selectedFolder === path) setSelectedFolder(null)
     } else {
-      setCopyFeedback('Ошибка удаления')
+      showFeedback('Ошибка удаления')
     }
-    setTimeout(() => setCopyFeedback(null), 1500)
     await refreshCurrentFolder()
   }
 
@@ -452,8 +469,7 @@ export function FileLibrary(): JSX.Element {
       if (ctrl && code === 'KeyC' && selPath) {
         e.preventDefault()
         setClipboardFile({ path: selPath, cut: false, isFolder })
-        setCopyFeedback('Скопировано в буфер')
-        setTimeout(() => setCopyFeedback(null), 1500)
+        showFeedback('Скопировано в буфер')
         return
       }
 
@@ -461,27 +477,14 @@ export function FileLibrary(): JSX.Element {
       if (ctrl && code === 'KeyX' && selPath) {
         e.preventDefault()
         setClipboardFile({ path: selPath, cut: true, isFolder })
-        setCopyFeedback('Вырезано в буфер')
-        setTimeout(() => setCopyFeedback(null), 1500)
+        showFeedback('Вырезано в буфер')
         return
       }
 
-      // Ctrl+V — paste
+      // Ctrl+V — paste; asks first when the folder already has an item with the same name
       if (ctrl && code === 'KeyV' && fp) {
         e.preventDefault()
-        const clip = clipboardRef.current
-        if (clip) {
-          if (clip.cut) {
-            const result = await window.api.moveItem(clip.path, fp)
-            if (result.success) { setCopyFeedback('Перемещено'); setClipboardFile(null) }
-            else setCopyFeedback('Ошибка перемещения')
-          } else {
-            const results = await window.api.copyItemsToFolder([clip.path], fp)
-            setCopyFeedback(results[0]?.success ? 'Вставлено' : 'Ошибка копирования')
-          }
-          setTimeout(() => setCopyFeedback(null), 1500)
-          await refreshCurrentFolder()
-        }
+        await pasteFromClipboard(fp)
         return
       }
 
@@ -492,13 +495,12 @@ export function FileLibrary(): JSX.Element {
         const outcome = await deleteLibraryItem(selPath, isFolder, permanent)
         if (outcome === 'cancelled') return
         if (outcome === 'deleted') {
-          setCopyFeedback(permanent ? 'Удалено' : 'В корзину')
+          showFeedback(permanent ? 'Удалено' : 'В корзину')
           if (sel) selectFile(null)
           if (selFolder) setSelectedFolder(null)
         } else {
-          setCopyFeedback('Ошибка удаления')
+          showFeedback('Ошибка удаления')
         }
-        setTimeout(() => setCopyFeedback(null), 1500)
         await refreshCurrentFolder()
         return
       }
@@ -531,11 +533,14 @@ export function FileLibrary(): JSX.Element {
     }
     if (filePaths.length === 0) return
 
-    setCopyFeedback(`Копирование ${filePaths.length} файл(ов)...`)
-    const results = await window.api.copyFilesToFolder(filePaths, fp)
-    const ok = results.filter((r) => r.success).length
-    setCopyFeedback(`Скопировано: ${ok} из ${filePaths.length}`)
-    setTimeout(() => setCopyFeedback(null), 2000)
+    showFeedback(`Копирование ${filePaths.length} файл(ов)...`, 10_000)
+    const placement = await placeLibraryItems(filePaths, fp, 'drop')
+    const done = placement?.done ?? 0
+    const skipped = placement?.skipped ?? 0
+    const alreadyThere = placement?.alreadyThere ?? 0
+    showFeedback(`Скопировано: ${done} из ${filePaths.length}` +
+      (skipped > 0 ? `, не заменено: ${skipped}` : '') +
+      (alreadyThere > 0 ? `, уже в этой папке: ${alreadyThere}` : ''), skipped + alreadyThere > 0 ? 5000 : 2000)
     await refreshCurrentFolder()
   }
 
