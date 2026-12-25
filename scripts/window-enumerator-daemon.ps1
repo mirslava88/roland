@@ -17,6 +17,10 @@ if (-not ('Pdm.NativeWindows.WindowApi' -as [type])) {
     [void][System.Reflection.Assembly]::LoadFrom($pdmNative)
 }
 
+# This process starts with a hidden window, so Windows replaces its first ShowWindow with SW_HIDE.
+# Spend that call here, before it can hit a window PDM puts back after a full-screen TAKE.
+[void][Pdm.NativeWindows.WindowApi]::PrimeShowWindow()
+
 function Write-JsonLine {
     param([Parameter(Mandatory = $true)][object]$Value)
     $json = $Value | ConvertTo-Json -Compress -Depth 8

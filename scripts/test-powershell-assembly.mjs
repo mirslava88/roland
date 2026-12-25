@@ -85,6 +85,25 @@ assert.ok(Array.isArray(displays) && displays.length > 0, 'display modes must li
 for (const display of displays) {
   assert.ok(display.current.width > 0 && display.current.height > 0, 'the current mode must be reported')
   assert.ok(Array.isArray(display.modes), 'the mode list must be reported')
+  assert.equal(typeof display.friendlyName, 'string')
+  assert.ok(display.friendlyName.length > 0, 'each screen must have a name')
+}
+
+// A screen carries the name of the monitor attached to its own device, never a name picked by list position.
+const displayModeScript = readFileSync('scripts/get-display-modes.ps1', 'utf8')
+assert.ok(displayModeScript.includes('[DispQuery]::MonitorTargets()'), 'get-display-modes must read monitor names from the display configuration')
+assert.doesNotMatch(displayModeScript, /\$monitors\[\$num - 1\]/, 'get-display-modes must not pair monitors with screens by list position')
+const attachment = powershell(['scripts/test-display-names.ps1'])
+assert.equal(attachment.status, 0, `display name lookup failed:\n${attachment.stdout}${attachment.stderr}`)
+const screens = JSON.parse(attachment.stdout.trim())
+assert.equal(screens.length, displays.length, 'one display configuration entry per screen')
+for (const screen of screens) {
+  const display = displays.find((entry) => entry.deviceName === screen.deviceName)
+  assert.ok(display, `no modes reported for ${screen.deviceName}`)
+  assert.equal(display.isPrimary, screen.primary, `${screen.deviceName} primary flag changed`)
+  if (screen.monitorName) {
+    assert.equal(display.friendlyName, screen.monitorName, `${screen.deviceName} must carry the name of its own monitor`)
+  }
 }
 
 const enumerator = await new Promise((resolve, reject) => {
@@ -128,4 +147,12 @@ for (const window of listed.windows) {
 }
 assert.equal(reply(3)?.ok, true, 'window enumerator exit failed')
 
-console.log(`PASS: prebuilt PowerShell interop: shipped script set, guarded loads, fresh assembly, ${devices.length} audio devices, ${displays.length} displays, ${listed.windows.length} windows enumerated`)
+// Windows replaces the first ShowWindow of a process started with a hidden window with SW_HIDE.
+// The daemon spends that call at start; otherwise the first placement it puts back would hide a browser.
+const daemonScript = readFileSync('scripts/window-enumerator-daemon.ps1', 'utf8')
+assert.ok(daemonScript.includes('[Pdm.NativeWindows.WindowApi]::PrimeShowWindow()'), 'the window daemon must spend its replaced first ShowWindow at start')
+const firstShow = powershell(['scripts/test-first-show-window.ps1'])
+assert.equal(firstShow.status, 0, `a placement put back hid the window:\n${firstShow.stdout}${firstShow.stderr}`)
+process.stdout.write(firstShow.stdout)
+
+console.log(`PASS: prebuilt PowerShell interop: shipped script set, guarded loads, fresh assembly, ${devices.length} audio devices, ${displays.length} displays with monitor names, ${listed.windows.length} windows enumerated`)

@@ -78,6 +78,7 @@ namespace Pdm.NativeWindows
         private const uint GW_OWNER = 4;
         private const uint DWMWA_CLOAKED = 14;
         private const int SW_SHOWNOACTIVATE = 4;
+        private const int SW_SHOW = 5;
         private const int SW_RESTORE = 9;
         private const uint SWP_NOSIZE = 0x0001;
         private const uint SWP_NOMOVE = 0x0002;
@@ -101,6 +102,7 @@ namespace Pdm.NativeWindows
 
         private static readonly Dictionary<ulong, FullscreenOwnership> OwnedFullscreenPlacements =
             new Dictionary<ulong, FullscreenOwnership>();
+        private static int showWindowPrimed;
 
         [return: MarshalAs(UnmanagedType.Bool)]
         private delegate bool EnumWindowsProc(IntPtr hwnd, IntPtr lParam);
@@ -195,6 +197,29 @@ namespace Pdm.NativeWindows
         [DllImport("user32.dll")]
         [return: MarshalAs(UnmanagedType.Bool)]
         private static extern bool ShowWindowAsync(IntPtr hwnd, int command);
+
+        [DllImport("user32.dll")]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool ShowWindow(IntPtr hwnd, int command);
+
+        [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+        private static extern IntPtr CreateWindowEx(
+            uint extendedStyle,
+            string className,
+            string windowName,
+            uint style,
+            int x,
+            int y,
+            int width,
+            int height,
+            IntPtr parent,
+            IntPtr menu,
+            IntPtr instance,
+            IntPtr parameter);
+
+        [DllImport("user32.dll")]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool DestroyWindow(IntPtr hwnd);
 
         [DllImport("user32.dll")]
         [return: MarshalAs(UnmanagedType.Bool)]
@@ -347,7 +372,13 @@ namespace Pdm.NativeWindows
             }
             WINDOWPLACEMENT placement = ownership.placement;
             placement.length = Marshal.SizeOf(typeof(WINDOWPLACEMENT));
+            bool wasVisible = IsWindowVisible(hwnd);
             bool restored = SetWindowPlacement(hwnd, ref placement);
+            // Every show state of a placement leaves the window visible. A window that was visible
+            // and goes hidden instead met the replaced first ShowWindow (see PrimeShowWindow):
+            // a repeated call is not replaced and puts the real state back.
+            if (restored && wasVisible && !IsWindowVisible(hwnd))
+                restored = SetWindowPlacement(hwnd, ref placement);
             if (restored) ForgetFullscreenOwnership(handle, ownership);
             return restored;
         }
@@ -549,6 +580,25 @@ namespace Pdm.NativeWindows
             }
             GC.KeepAlive(callback);
             return windows.ToArray();
+        }
+
+        // The main process starts this helper with a hidden window (Node's windowsHide). For a process
+        // started that way Windows replaces the very first ShowWindow of the process — including the
+        // one inside SetWindowPlacement — with SW_HIDE from STARTUPINFO, whatever window is passed.
+        // Without this call the first browser window PDM puts back after a full-screen TAKE disappears.
+        public static void PrimeShowWindow()
+        {
+            if (Interlocked.Exchange(ref showWindowPrimed, 1) != 0) return;
+            // A message-only window is never displayed, so the replaced call cannot be seen.
+            IntPtr scratch = CreateWindowEx(
+                0, "Static", null, 0, 0, 0, 0, 0, new IntPtr(-3), IntPtr.Zero, IntPtr.Zero, IntPtr.Zero);
+            if (scratch == IntPtr.Zero)
+            {
+                showWindowPrimed = 0;
+                return;
+            }
+            try { ShowWindow(scratch, SW_SHOW); }
+            finally { DestroyWindow(scratch); }
         }
 
         public static RestoreResult Restore(ulong handle, bool activate)
